@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Login — VOChat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      background: #000;
+      color: #fff;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .left,
+    .right {
+      flex: 1;
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px;
+      max-width: 600px;
+    }
+
+    h1 {
+      font-size: 36px;
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 30px;
+      opacity: 0.8;
+    }
+
+    /* SAME WIDTH input + button */
+    input,
+    button {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      box-sizing: border-box;
+      display: block;
+      font-size: 14px;
+    }
+
+    input {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      margin-bottom: 14px;
+    }
+
+    button {
+      background: linear-gradient(90deg, #6a00ff, #0099ff);
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    button:hover {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+    }
+
+    .alt {
+      margin-top: 12px;
+      text-align: center;
+      opacity: 0.8;
+      font-size: 13px;
+    }
+
+    .alt span {
+      color: #4da3ff;
+      cursor: pointer;
+    }
+
+    .right {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+    }
+
+    .right::before {
+      content: "";
+      width: 100%;
+      height: 100%;
+      background: url("https://i.ibb.co/ksNdkgW4/WELCOMlE.png") center/cover no-repeat;
+      border-radius: 24px;
+    }
+
+    @media(max-width: 900px) {
+      .right {
+        display: none;
+      }
+
+      body {
+        justify-content: center;
+      }
+
+      .left {
+        padding: 40px;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(40px);
+      background: rgba(255, 255, 255, 0.12);
+      padding: 14px 22px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      transition: 0.35s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="left">
+    <h1>Welcome back 👋</h1>
+    <p>Sign in to continue using <b>VOChat</b><br>or create a new account.</p>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <!-- Google Login Button -->
+    <div id="g_id_onload" data-client_id="77667014000-a05niatg1g6tc9ppbl38hkns2s5854pu.apps.googleusercontent.com"
+      data-callback="handleCredentialResponse" data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin" data-type="standard" data-size="large" data-theme="filled_black" data-text="continue_with"
+      data-shape="rectangular" data-logo_alignment="left" data-width="480">
+    </div>
+
+    <div style="text-align: center; margin: 24px 0; opacity: 0.5; font-size: 12px; font-weight: 500;">OR CONTINUE WITH
+      EMAIL</div>
+
+    <!-- Inputs -->
+    <input type="text" id="firstName" placeholder="First Name (for new accounts)">
+    <input type="email" id="email" placeholder="Email Address">
+    <input type="password" id="password" placeholder="Password">
+
+    <!-- Buttons -->
+    <button onclick="login()">Login</button>
+
+    <div class="alt">Don’t have an account? <span onclick="register()">Create one</span></div>
+  </div>
+
+  <div class="right"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* Show toast */
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+
+    /* Google Login Handler */
+    async function handleCredentialResponse(response) {
+      const res = await fetch("/api/auth/google-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: response.credential })
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        showToast("Signed in as " + data.firstName);
+        setTimeout(() => {
+          if (data.plan === "pro") location.href = "/pro.html";
+          else location.href = "/index.html";
+        }, 1200);
+      } else {
+        showToast(data.error || "Google login failed");
+      }
+    }
+
+    /* LOGIN */
+    async function login() {
+      const email = emailEl.value.trim();
+      const password = passwordEl.value.trim();
+
+      if (!email || !password) return showToast("Fill in both fields");
+
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        showToast("Welcome back!");
+        setTimeout(() => {
+          if (data.plan === "pro") location.href = "/pro.html";
+          else location.href = "/index.html";
+        }, 1200);
+      } else {
+        showToast(data.error || "Login failed");
+      }
+    }
+
+    /* REGISTER */
+    async function register() {
+      const firstName = firstNameEl.value.trim();
+      const email = emailEl.value.trim();
+      const password = passwordEl.value.trim();
+
+      if (!firstName) return showToast("Enter first name");
+      if (!email || !password) return showToast("Fill in all fields");
+
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName, email, password })
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        showToast("Account created!");
+        setTimeout(() => location.href = "/", 1200);
+      } else {
+        showToast(data.error || "Registration failed");
+      }
+    }
+
+    const firstNameEl = document.getElementById("firstName");
+    const emailEl = document.getElementById("email");
+    const passwordEl = document.getElementById("password");
+  </script>
+
+</body>
+
+</html>
